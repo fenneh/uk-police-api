@@ -250,6 +250,14 @@ api = PoliceAPI(cache_ttl=None)  # no cache
 api.clear_cache()                # flush manually
 ```
 
+Pass `cache_dir` to persist the cache to disk, so it survives across process restarts:
+
+```python
+from pathlib import Path
+
+api = PoliceAPI(cache_ttl=600, cache_dir=Path.home() / ".cache" / "uk-police-api")
+```
+
 ## Error Handling
 
 ```python
