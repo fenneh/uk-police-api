@@ -93,6 +93,16 @@ def _backoff(attempt: int) -> float:
     return delay * (0.5 + random.random() * 0.5)
 
 
+def _retry_delay(response: httpx.Response, attempt: int) -> float:
+    retry_after = response.headers.get("Retry-After")
+    if retry_after:
+        try:
+            return float(retry_after)
+        except ValueError:  # Retry-After may be an HTTP-date, not seconds
+            pass
+    return _backoff(attempt)
+
+
 def _raise_for_status(response: httpx.Response) -> None:
     code = response.status_code
     url = str(response.url)
@@ -193,8 +203,7 @@ class PoliceAPI:
             if response.status_code not in _RETRYABLE or attempt == self._max_retries:
                 _raise_for_status(response)
 
-            retry_after = response.headers.get("Retry-After")
-            wait = float(retry_after) if retry_after else _backoff(attempt)
+            wait = _retry_delay(response, attempt)
             logger.warning(
                 "HTTP %d on %s, retry %d/%d in %.2fs",
                 response.status_code,
@@ -315,8 +324,7 @@ class AsyncPoliceAPI:
             if response.status_code not in _RETRYABLE or attempt == self._max_retries:
                 _raise_for_status(response)
 
-            retry_after = response.headers.get("Retry-After")
-            wait = float(retry_after) if retry_after else _backoff(attempt)
+            wait = _retry_delay(response, attempt)
             logger.warning(
                 "HTTP %d on %s, retry %d/%d in %.2fs",
                 response.status_code,

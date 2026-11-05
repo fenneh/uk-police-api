@@ -178,6 +178,18 @@ class TestErrorHandling:
                 with pytest.raises(PoliceAPIRateLimitError):
                     api.crimes.last_updated()
 
+    def test_retry_after_http_date_falls_back_to_backoff(self):
+        with respx.mock(base_url=BASE, assert_all_called=False) as router:
+            route = router.get("/crime-last-updated").mock(
+                return_value=Response(429, headers={"Retry-After": "Wed, 21 Oct 2015 07:28:00 GMT"})
+            )
+            with patch("time.sleep") as mock_sleep:
+                with PoliceAPI(max_retries=1) as api:
+                    with pytest.raises(PoliceAPIRateLimitError):
+                        api.crimes.last_updated()
+        assert route.call_count == 2
+        mock_sleep.assert_called_once()
+
     def test_server_error_has_status_code(self):
         with respx.mock(base_url=BASE, assert_all_called=False) as router:
             router.get("/crime-last-updated").mock(return_value=Response(503))
@@ -316,6 +328,18 @@ class TestAsyncClient:
                     with pytest.raises(PoliceAPIRateLimitError):
                         await api.crimes.last_updated()
         mock_sleep.assert_called_once_with(1.0)
+
+    async def test_retry_after_http_date_falls_back_to_backoff(self):
+        with respx.mock(base_url=BASE, assert_all_called=False) as router:
+            route = router.get("/crime-last-updated").mock(
+                return_value=Response(429, headers={"Retry-After": "Wed, 21 Oct 2015 07:28:00 GMT"})
+            )
+            with patch("asyncio.sleep", new_callable=AsyncMock) as mock_sleep:
+                async with AsyncPoliceAPI(max_retries=1) as api:
+                    with pytest.raises(PoliceAPIRateLimitError):
+                        await api.crimes.last_updated()
+        assert route.call_count == 2
+        mock_sleep.assert_called_once()
 
     async def test_clear_cache(self):
         with respx.mock(base_url=BASE, assert_all_called=False) as router:
