@@ -231,6 +231,44 @@ class TestErrorHandling:
                 with pytest.raises(PoliceAPITimeoutError):
                     api.crimes.last_updated()
 
+    def test_timeout_retried_then_succeeds(self):
+        with respx.mock(base_url=BASE, assert_all_called=False) as router:
+            route = router.get("/crime-last-updated").mock(
+                side_effect=[
+                    httpx.TimeoutException("timeout"),
+                    Response(200, json={"date": "2024-10"}),
+                ]
+            )
+            with patch("time.sleep") as mock_sleep:
+                with PoliceAPI(max_retries=1) as api:
+                    result = api.crimes.last_updated()
+        assert result.date == "2024-10"
+        assert route.call_count == 2
+        mock_sleep.assert_called_once()
+
+    def test_timeout_raises_after_retries(self):
+        with respx.mock(base_url=BASE, assert_all_called=False) as router:
+            route = router.get("/crime-last-updated").mock(
+                side_effect=httpx.TimeoutException("timeout")
+            )
+            with patch("time.sleep"):
+                with PoliceAPI(max_retries=2) as api:
+                    with pytest.raises(PoliceAPITimeoutError):
+                        api.crimes.last_updated()
+        assert route.call_count == 3
+
+    def test_connection_error_retried_then_raises(self):
+        with respx.mock(base_url=BASE, assert_all_called=False) as router:
+            route = router.get("/crime-last-updated").mock(
+                side_effect=httpx.ConnectError("connection refused")
+            )
+            with patch("time.sleep"):
+                with PoliceAPI(max_retries=1) as api:
+                    with pytest.raises(PoliceAPIError) as exc_info:
+                        api.crimes.last_updated()
+        assert type(exc_info.value) is PoliceAPIError
+        assert route.call_count == 2
+
     def test_http_error_raises_police_api_error(self):
         with respx.mock(base_url=BASE, assert_all_called=False) as router:
             router.get("/crime-last-updated").mock(side_effect=httpx.HTTPError("connection failed"))
@@ -292,6 +330,33 @@ class TestAsyncClient:
             async with AsyncPoliceAPI(max_retries=0) as api:
                 with pytest.raises(PoliceAPITimeoutError):
                     await api.crimes.last_updated()
+
+    async def test_timeout_retried_then_succeeds(self):
+        with respx.mock(base_url=BASE, assert_all_called=False) as router:
+            route = router.get("/crime-last-updated").mock(
+                side_effect=[
+                    httpx.TimeoutException("timeout"),
+                    Response(200, json={"date": "2024-10"}),
+                ]
+            )
+            with patch("asyncio.sleep", new_callable=AsyncMock) as mock_sleep:
+                async with AsyncPoliceAPI(max_retries=1) as api:
+                    result = await api.crimes.last_updated()
+        assert result.date == "2024-10"
+        assert route.call_count == 2
+        mock_sleep.assert_called_once()
+
+    async def test_connection_error_retried_then_raises(self):
+        with respx.mock(base_url=BASE, assert_all_called=False) as router:
+            route = router.get("/crime-last-updated").mock(
+                side_effect=httpx.ConnectError("connection refused")
+            )
+            with patch("asyncio.sleep", new_callable=AsyncMock):
+                async with AsyncPoliceAPI(max_retries=1) as api:
+                    with pytest.raises(PoliceAPIError) as exc_info:
+                        await api.crimes.last_updated()
+        assert type(exc_info.value) is PoliceAPIError
+        assert route.call_count == 2
 
     async def test_http_error_raises(self):
         with respx.mock(base_url=BASE, assert_all_called=False) as router:

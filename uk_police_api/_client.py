@@ -103,6 +103,12 @@ def _retry_delay(response: httpx.Response, attempt: int) -> float:
     return _backoff(attempt)
 
 
+def _connection_error(url: str, error: httpx.TransportError) -> PoliceAPIError:
+    if isinstance(error, httpx.TimeoutException):
+        return PoliceAPITimeoutError(f"Request timed out: {url}")
+    return PoliceAPIError(f"HTTP error: {url}")
+
+
 def _raise_for_status(response: httpx.Response) -> None:
     code = response.status_code
     url = str(response.url)
@@ -186,8 +192,20 @@ class PoliceAPI:
                 else:
                     logger.debug("POST %s data=%s", url, data)
                     response = self._http.post(url, data=data)
-            except httpx.TimeoutException as e:
-                raise PoliceAPITimeoutError(f"Request timed out: {url}") from e
+            except httpx.TransportError as e:
+                if attempt == self._max_retries:
+                    raise _connection_error(url, e) from e
+                wait = _backoff(attempt)
+                logger.warning(
+                    "%s on %s, retry %d/%d in %.2fs",
+                    type(e).__name__,
+                    url,
+                    attempt + 1,
+                    self._max_retries,
+                    wait,
+                )
+                time.sleep(wait)
+                continue
             except httpx.HTTPError as e:
                 raise PoliceAPIError(f"HTTP error: {url}") from e
 
@@ -307,8 +325,20 @@ class AsyncPoliceAPI:
                 else:
                     logger.debug("POST %s data=%s", url, data)
                     response = await self._http.post(url, data=data)
-            except httpx.TimeoutException as e:
-                raise PoliceAPITimeoutError(f"Request timed out: {url}") from e
+            except httpx.TransportError as e:
+                if attempt == self._max_retries:
+                    raise _connection_error(url, e) from e
+                wait = _backoff(attempt)
+                logger.warning(
+                    "%s on %s, retry %d/%d in %.2fs",
+                    type(e).__name__,
+                    url,
+                    attempt + 1,
+                    self._max_retries,
+                    wait,
+                )
+                await asyncio.sleep(wait)
+                continue
             except httpx.HTTPError as e:
                 raise PoliceAPIError(f"HTTP error: {url}") from e
 

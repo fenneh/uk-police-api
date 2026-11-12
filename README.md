@@ -281,7 +281,7 @@ with PoliceAPI() as api:
 
 Exception hierarchy: `PoliceAPIError` (base) → `PoliceAPINotFoundError`, `PoliceAPIRateLimitError`, `PoliceAPIServerError`, `PoliceAPITimeoutError`, `PoliceAPIResponseError`.
 
-Retries (4x with exponential backoff) are enabled by default for 429 and 5xx responses. The `Retry-After` header is honoured on 429s.
+Retries (4x with exponential backoff) are enabled by default for 429 and 5xx responses, timeouts, and connection errors. The `Retry-After` header is honoured on 429s.
 
 ## API Reference
 
