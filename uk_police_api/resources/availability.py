@@ -25,12 +25,12 @@ class AvailabilityResource:
         return [AvailabilityDate.model_validate(d) for d in raw]
 
 
-class AsyncAvailabilityResource(AvailabilityResource):
+class AsyncAvailabilityResource:
     """Asynchronous data availability resource."""
 
-    def __init__(self, client: AsyncPoliceAPI) -> None:  # type: ignore[override]
-        self._client = client  # type: ignore[assignment]
+    def __init__(self, client: AsyncPoliceAPI) -> None:
+        self._client = client
 
-    async def dates(self) -> list[AvailabilityDate]:  # type: ignore[override]
-        raw = await self._client._get("crimes-street-dates")  # type: ignore[union-attr]
+    async def dates(self) -> list[AvailabilityDate]:
+        raw = await self._client._get("crimes-street-dates")
         return [AvailabilityDate.model_validate(d) for d in raw]

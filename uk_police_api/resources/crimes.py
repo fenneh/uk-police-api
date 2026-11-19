@@ -78,29 +78,29 @@ async def _async_resolve_poly(
     return poly
 
 
+def _build_location_params(
+    lat: float | None,
+    lng: float | None,
+    location_id: int | None,
+    date: str | None,
+) -> dict[str, str]:
+    params: dict[str, str] = {}
+    if lat is not None:
+        params["lat"] = str(lat)
+    if lng is not None:
+        params["lng"] = str(lng)
+    if location_id is not None:
+        params["location_id"] = str(location_id)
+    if date is not None:
+        params["date"] = validate_date(date)
+    return params
+
+
 class CrimesResource:
     """Synchronous crime data resource."""
 
     def __init__(self, client: PoliceAPI) -> None:
         self._client = client
-
-    def _build_location_params(
-        self,
-        lat: float | None,
-        lng: float | None,
-        location_id: int | None,
-        date: str | None,
-    ) -> dict[str, str]:
-        params: dict[str, str] = {}
-        if lat is not None:
-            params["lat"] = str(lat)
-        if lng is not None:
-            params["lng"] = str(lng)
-        if location_id is not None:
-            params["location_id"] = str(location_id)
-        if date is not None:
-            params["date"] = validate_date(date)
-        return params
 
     def street(
         self,
@@ -159,7 +159,7 @@ class CrimesResource:
 
         Supply either lat+lng (snaps to nearest location) or location_id.
         """
-        params = self._build_location_params(lat, lng, location_id, date)
+        params = _build_location_params(lat, lng, location_id, date)
         raw: list[Any] = self._client._get("crimes-at-location", params=params)
         return [Crime.model_validate(c) for c in raw]
 
@@ -293,13 +293,13 @@ class CrimesResource:
         return results
 
 
-class AsyncCrimesResource(CrimesResource):
+class AsyncCrimesResource:
     """Asynchronous crime data resource."""
 
-    def __init__(self, client: AsyncPoliceAPI) -> None:  # type: ignore[override]
-        self._client = client  # type: ignore[assignment]
+    def __init__(self, client: AsyncPoliceAPI) -> None:
+        self._client = client
 
-    async def street(  # type: ignore[override]
+    async def street(
         self,
         category: str = "all-crime",
         *,
@@ -326,11 +326,11 @@ class AsyncCrimesResource(CrimesResource):
                 params["lng"] = str(lng)
             if location_id is not None:
                 params["location_id"] = str(location_id)
-            raw = await self._client._get(path, params=params)  # type: ignore[union-attr]
+            raw = await self._client._get(path, params=params)
 
         return [Crime.model_validate(c) for c in raw]
 
-    async def at_location(  # type: ignore[override]
+    async def at_location(
         self,
         *,
         lat: float | None = None,
@@ -338,11 +338,11 @@ class AsyncCrimesResource(CrimesResource):
         location_id: int | None = None,
         date: str | None = None,
     ) -> list[Crime]:
-        params = self._build_location_params(lat, lng, location_id, date)
-        raw = await self._client._get("crimes-at-location", params=params)  # type: ignore[union-attr]
+        params = _build_location_params(lat, lng, location_id, date)
+        raw = await self._client._get("crimes-at-location", params=params)
         return [Crime.model_validate(c) for c in raw]
 
-    async def no_location(  # type: ignore[override]
+    async def no_location(
         self,
         category: str,
         force: str,
@@ -351,21 +351,21 @@ class AsyncCrimesResource(CrimesResource):
         params: dict[str, str] = {"category": category, "force": force}
         if date:
             params["date"] = validate_date(date)
-        raw = await self._client._get("crimes-no-location", params=params)  # type: ignore[union-attr]
+        raw = await self._client._get("crimes-no-location", params=params)
         return [Crime.model_validate(c) for c in raw]
 
-    async def categories(self, date: str | None = None) -> list[CrimeCategory]:  # type: ignore[override]
+    async def categories(self, date: str | None = None) -> list[CrimeCategory]:
         params: dict[str, str] = {}
         if date:
             params["date"] = validate_date(date)
-        raw = await self._client._get("crime-categories", params=params or None)  # type: ignore[union-attr]
+        raw = await self._client._get("crime-categories", params=params or None)
         return [CrimeCategory.model_validate(c) for c in raw]
 
-    async def last_updated(self) -> CrimeLastUpdated:  # type: ignore[override]
-        raw = await self._client._get("crime-last-updated")  # type: ignore[union-attr]
+    async def last_updated(self) -> CrimeLastUpdated:
+        raw = await self._client._get("crime-last-updated")
         return CrimeLastUpdated.model_validate(raw)
 
-    async def outcomes_at_location(  # type: ignore[override]
+    async def outcomes_at_location(
         self,
         *,
         lat: float | None = None,
@@ -388,15 +388,15 @@ class AsyncCrimesResource(CrimesResource):
             params["lng"] = str(lng)
         if location_id is not None:
             params["location_id"] = str(location_id)
-        return await self._client._get(path, params=params)  # type: ignore[union-attr]
+        return await self._client._get(path, params=params)
 
-    async def outcomes_for_crime(self, persistent_id: str) -> CrimeWithOutcomes:  # type: ignore[override]
-        raw = await self._client._get(f"outcomes-for-crime/{persistent_id}")  # type: ignore[union-attr]
+    async def outcomes_for_crime(self, persistent_id: str) -> CrimeWithOutcomes:
+        raw = await self._client._get(f"outcomes-for-crime/{persistent_id}")
         crime = Crime.model_validate(raw["crime"])
         outcomes = [CrimeOutcome.model_validate(o) for o in raw.get("outcomes", [])]
         return CrimeWithOutcomes(crime=crime, outcomes=outcomes)
 
-    async def street_months(  # type: ignore[override]
+    async def street_months(
         self,
         category: str = "all-crime",
         *,

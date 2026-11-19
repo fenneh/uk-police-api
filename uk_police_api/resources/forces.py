@@ -40,20 +40,20 @@ class ForcesResource:
         return [ForceOfficer.model_validate(o) for o in raw]
 
 
-class AsyncForcesResource(ForcesResource):
+class AsyncForcesResource:
     """Asynchronous police force resource."""
 
-    def __init__(self, client: AsyncPoliceAPI) -> None:  # type: ignore[override]
-        self._client = client  # type: ignore[assignment]
+    def __init__(self, client: AsyncPoliceAPI) -> None:
+        self._client = client
 
-    async def list(self) -> list[ForceLink]:  # type: ignore[override]
-        raw = await self._client._get("forces")  # type: ignore[union-attr]
+    async def list(self) -> list[ForceLink]:
+        raw = await self._client._get("forces")
         return [ForceLink.model_validate(f) for f in raw]
 
-    async def get(self, force_id: str) -> Force:  # type: ignore[override]
-        raw = await self._client._get(f"forces/{force_id}")  # type: ignore[union-attr]
+    async def get(self, force_id: str) -> Force:
+        raw = await self._client._get(f"forces/{force_id}")
         return Force.model_validate(raw)
 
-    async def people(self, force_id: str) -> list[ForceOfficer]:  # type: ignore[override]
-        raw = await self._client._get(f"forces/{force_id}/people")  # type: ignore[union-attr]
+    async def people(self, force_id: str) -> list[ForceOfficer]:
+        raw = await self._client._get(f"forces/{force_id}/people")
         return [ForceOfficer.model_validate(o) for o in raw]

@@ -108,13 +108,13 @@ class StopSearchResource:
         return [StopSearch.model_validate(s) for s in raw]
 
 
-class AsyncStopSearchResource(StopSearchResource):
+class AsyncStopSearchResource:
     """Asynchronous stop and search resource."""
 
-    def __init__(self, client: AsyncPoliceAPI) -> None:  # type: ignore[override]
-        self._client = client  # type: ignore[assignment]
+    def __init__(self, client: AsyncPoliceAPI) -> None:
+        self._client = client
 
-    async def street(  # type: ignore[override]
+    async def street(
         self,
         *,
         lat: float | None = None,
@@ -136,27 +136,27 @@ class AsyncStopSearchResource(StopSearchResource):
                 params["lat"] = str(lat)
             if lng is not None:
                 params["lng"] = str(lng)
-            raw = await self._client._get("stops-street", params=params)  # type: ignore[union-attr]
+            raw = await self._client._get("stops-street", params=params)
 
         return [StopSearch.model_validate(s) for s in raw]
 
-    async def at_location(self, location_id: int, date: str | None = None) -> list[StopSearch]:  # type: ignore[override]
+    async def at_location(self, location_id: int, date: str | None = None) -> list[StopSearch]:
         params: dict[str, str] = {"location_id": str(location_id)}
         if date:
             params["date"] = validate_date(date)
-        raw = await self._client._get("stops-at-location", params=params)  # type: ignore[union-attr]
+        raw = await self._client._get("stops-at-location", params=params)
         return [StopSearch.model_validate(s) for s in raw]
 
-    async def no_location(self, force: str, date: str | None = None) -> list[StopSearch]:  # type: ignore[override]
+    async def no_location(self, force: str, date: str | None = None) -> list[StopSearch]:
         params: dict[str, str] = {"force": force}
         if date:
             params["date"] = validate_date(date)
-        raw = await self._client._get("stops-no-location", params=params)  # type: ignore[union-attr]
+        raw = await self._client._get("stops-no-location", params=params)
         return [StopSearch.model_validate(s) for s in raw]
 
-    async def by_force(self, force: str, date: str | None = None) -> list[StopSearch]:  # type: ignore[override]
+    async def by_force(self, force: str, date: str | None = None) -> list[StopSearch]:
         params: dict[str, str] = {"force": force}
         if date:
             params["date"] = validate_date(date)
-        raw = await self._client._get("stops-force", params=params)  # type: ignore[union-attr]
+        raw = await self._client._get("stops-force", params=params)
         return [StopSearch.model_validate(s) for s in raw]
