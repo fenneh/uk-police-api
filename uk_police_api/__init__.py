@@ -1,5 +1,7 @@
 """UK Police Data API client."""
 
+from importlib.metadata import version as _pkg_version
+
 from ._client import AsyncPoliceAPI, PoliceAPI
 from .exceptions import (
     PoliceAPIError,
@@ -36,7 +38,7 @@ from .models import (
 from .postcodes import AsyncPostcodesIO, GeocodedPostcode, PostcodesIO
 from .utils import circle_polygon, encode_polygon, recent_months
 
-__version__ = "0.1.0"
+__version__ = _pkg_version("uk-police-api")
 
 __all__ = [
     "PoliceAPI",
